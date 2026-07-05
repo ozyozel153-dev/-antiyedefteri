@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Defter Projesi — Akıllı Poz Analiz ve İsimlendirme</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-main">
+                <div class="logo-area">
+                    <div class="logo-icon">✦</div>
+                    <div class="logo-text">
+                        <h1>Defter Projesi</h1>
+                        <p>Yapay Zeka Destekli Akıllı Poz Eşleştirme ve Dosya İsimlendirme</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-settings" class="btn btn-secondary">
+                        <span class="icon">⚙</span> Ayarlar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-workspace">
+            <!-- Left Panel: Directory Control & Database -->
+            <section class="workspace-panel panel-left">
+                <!-- Directory Control Card -->
+                <div class="card glass-card">
+                    <h2 class="card-title"><span class="icon">📁</span> Proje Klasörü</h2>
+                    <div class="directory-selector">
+                        <button id="btn-select-dir" class="btn btn-primary btn-large">
+                            <span class="icon">📂</span> Klasör Seç
+                        </button>
+                        <p id="directory-path" class="status-text text-muted">Henüz bir klasör seçilmedi.</p>
+                    </div>
+                    
+                    <!-- Drag and Drop Dropzone -->
+                    <div id="dropzone" class="dropzone">
+                        <div class="dropzone-content">
+                            <span class="dropzone-icon">📥</span>
+                            <p class="dropzone-title">Dosyaları Buraya Sürükleyin veya Tıklayın</p>
+                            <p class="dropzone-sub">Yalnızca görsel dosyaları desteklenir (.jpg, .jpeg, .png, .webp)</p>
+                        </div>
+                        <input type="file" id="file-input" multiple accept="image/*" class="hidden-input">
+                    </div>
+                </div>
+
+                <!-- Database View Card -->
+                <div class="card glass-card database-card">
+                    <div class="card-header-row database-header">
+                        <h2 class="card-title"><span class="icon">📋</span> Poz Veritabanı</h2>
+                        <div class="db-header-actions">
+                            <div class="db-toolbar">
+                                <button id="btn-poz-add" class="btn btn-icon" title="Poz Ekle">+</button>
+                                <button id="btn-poz-remove" class="btn btn-icon" title="Poz Çıkar">−</button>
+                                <button id="btn-poz-update" class="btn btn-icon" title="Güncelleştir">↻</button>
+                            </div>
+                            <input type="text" id="db-search" placeholder="Poz Ara (Örn: kauçuk, söküm...)" class="search-input">
+                        </div>
+                    </div>
+                    <div id="poz-list" class="poz-list-container">
+                        <!-- Poz list items will be injected by JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Processing Queue -->
+            <section class="workspace-panel panel-right">
+                <div class="card glass-card queue-card">
+                    <div class="card-header-row">
+                        <h2 class="card-title"><span class="icon">🔄</span> Analiz ve İsimlendirme Kuyruğu</h2>
+                        <div class="queue-actions">
+                            <button id="btn-analyze-all" class="btn btn-accent" disabled>
+                                <span class="icon">🤖</span> Tümünü Analiz Et
+                            </button>
+                            <button id="btn-clear-queue" class="btn btn-secondary" disabled>
+                                Temizle
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Queue Status Summary -->
+                    <div class="queue-status-bar text-muted">
+                        <span id="queue-count">0 dosya bulundu</span> • 
+                        <span id="queue-analyzed">0 analiz edildi</span>
+                    </div>
+
+                    <!-- Queue List -->
+                    <div id="queue-list" class="queue-list-container">
+                        <div class="empty-state">
+                            <div class="empty-icon">📸</div>
+                            <h3>İşlem Kuyruğu Boş</h3>
+                            <p>Dosyaları incelemek ve yeniden adlandırmak için yukarıdan proje klasörünüzü seçin veya dosyaları sürükleyip bırakın.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h2>⚙ Yapay Zeka Ayarları</h2>
+                <button id="btn-close-settings" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="api-key">Gemini API Key</label>
+                    <div class="input-with-button">
+                        <input type="password" id="api-key" placeholder="AIzaSy..." class="form-control">
+                        <button id="btn-toggle-key-visibility" class="btn btn-secondary">Göster</button>
+                    </div>
+                    <p class="form-help">API anahtarınız yerel tarayıcınızda (localStorage) saklanır ve doğrudan Google sunucularına gönderilir.</p>
+                </div>
+                <div class="form-group">
+                    <label for="model-select">Gemini Modeli</label>
+                    <select id="model-select" class="form-control">
+                        <option value="gemini-2.5-flash">Gemini 2.5 Flash (Hızlı &amp; Kararlı)</option>
+                        <option value="gemini-3.5-flash">Gemini 3.5 Flash (En Yeni)</option>
+                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (Ekonomik)</option>
+                    </select>
+                </div>
+                <div class="form-group check-group">
+                    <input type="checkbox" id="demo-mode" checked>
+                    <label for="demo-mode">Demo Modunu Etkinleştir (API Anahtarı olmadan test etmek için simülasyon yanıtları sunar)</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-save-settings" class="btn btn-primary">Kaydet ve Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Poz Add Modal -->
+    <div id="poz-add-modal" class="modal-overlay hidden">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h2>+ Yeni Poz Ekle</h2>
+                <button id="btn-close-poz-add" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="poz-add-code">Poz No</label>
+                    <input type="text" id="poz-add-code" class="form-control" placeholder="Örn: ÖZEL.028">
+                </div>
+                <div class="form-group">
+                    <label for="poz-add-unit">Birim</label>
+                    <input type="text" id="poz-add-unit" class="form-control" placeholder="KG, M2, ADET...">
+                </div>
+                <div class="form-group">
+                    <label for="poz-add-desc">Tanım</label>
+                    <input type="text" id="poz-add-desc" class="form-control" placeholder="İş kalemi tanımı">
+                </div>
+                <p id="poz-add-error" class="form-help text-danger hidden"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-poz-add-submit" class="btn btn-primary">Ekle</button>
+                <button id="btn-poz-add-cancel" class="btn btn-secondary">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Poz Update Modal -->
+    <div id="poz-update-modal" class="modal-overlay hidden">
+        <div class="modal glass-card">
+            <div class="modal-header">
+                <h2>↻ Poz Veritabanını Güncelleştir</h2>
+                <button id="btn-close-poz-update" class="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="form-help" style="margin-bottom: 16px;">
+                    Birim fiyat cetveli, poz tarifleri veya hakediş Excel dosyalarını yükleyin.
+                    Yapay zeka agent dosyalardan poz listesi çıkarıp veritabanını güncelleyecektir.
+                </p>
+                <div id="poz-update-dropzone" class="dropzone dropzone-compact">
+                    <div class="dropzone-content">
+                        <span class="dropzone-icon">📄</span>
+                        <p class="dropzone-title">Dosyaları Buraya Sürükleyin veya Tıklayın</p>
+                        <p class="dropzone-sub">PDF, Word (.doc, .docx) ve Excel (.xls, .xlsx) desteklenir</p>
+                    </div>
+                    <input type="file" id="poz-update-file-input" multiple accept=".pdf,.doc,.docx,.xls,.xlsx" class="hidden-input">
+                </div>
+                <ul id="poz-import-file-list" class="poz-import-file-list"></ul>
+                <p id="poz-import-status" class="status-text text-muted hidden"></p>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-poz-import-run" class="btn btn-primary" disabled>Güncelleştir</button>
+                <button id="btn-poz-import-cancel" class="btn btn-secondary">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="agents/poz-import-agent.js"></script>
+    <script src="agents/photo-identification-agent.js"></script>
+    <script src="poz-database.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
